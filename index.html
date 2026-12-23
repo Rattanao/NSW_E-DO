@@ -69,7 +69,7 @@
   .guide .hint { margin: 0; text-align: left; padding: 9px 14px; border-top: 1px solid var(--line); color: var(--red); font-weight: 600; }
   .setall { display: flex; gap: 14px; flex-wrap: wrap; align-items: end; margin-bottom: 14px; padding: 12px 14px; background: var(--navy-soft); border-radius: 8px; }
   input[type=date], select { font: inherit; padding: 6px 8px; border: 1px solid #9aa8c3; border-radius: 6px; background: #fff; color: var(--text); }
-  td input.empty, td select.empty { border-color: var(--red); background: #fff5f5; }
+  input[type=checkbox] { width: 17px; height: 17px; cursor: pointer; vertical-align: middle; }
   td.ref, th.ref { color: var(--muted); background: #f0f1f4; }
   td .dt { display: block; color: var(--navy); font-weight: 600; }
 </style>
@@ -99,17 +99,18 @@
       </ul></details>
       <details><summary>2. FREE TIME START</summary><ul>
         <li><b>เลือกวันที่เอง</b> โปรแกรมไม่ใส่วันที่ให้</li>
-        <li>เลือกวันที่ช่องบนแล้วกด <b>ใส่ทุก B/L</b> หรือเลือกแยกทีละ B/L ในตาราง</li>
+        <li><b>ติ๊ก B/L</b> ที่ต้องการ เลือกวันที่ช่องบน แล้วกด <b>ใส่ B/L ที่ติ๊ก</b> (ติ๊กที่หัวตาราง = ทุก B/L) หรือเลือกทีละ B/L ในตาราง</li>
+        <li>B/L ที่ไม่ได้เลือก = <b>เว้นว่าง</b>ในไฟล์</li>
         <li>ในไฟล์ออกเป็นรูปแบบ <code>ปปปป-ดด-วว</code> (ค.ศ.)</li>
         <li>ช่อง VSL/VOY และ ETA สีเทาในตารางมีไว้ดูประกอบ ไม่ลงในไฟล์</li>
       </ul></details>
       <details><summary>3. Status</summary><ul>
-        <li>ไฟล์ต้นฉบับไม่มีช่อง Status (มีแต่ TERM) จึงต้อง<b>เลือกเอง</b>ตาม D/O</li>
+        <li>ไฟล์ต้นฉบับไม่มีช่อง Status (มีแต่ TERM) จึงต้อง<b>เลือกเอง</b>ตาม D/O เฉพาะ B/L ที่ต้องการ · ไม่เลือก = <b>เว้นว่าง</b></li>
         <li><code>LCL (AGENT)</code> = แรงงานเรือ · <code>LCL (CNEE)</code> = แรงงานลูกค้า</li>
       </ul></details>
       <details><summary>4. ไฟล์ที่ได้</summary><ul>
         <li><b>free time_E-DO.xls</b> — <code>B/L No.</code> · <code>Freedays</code> · <code>FREE TIME START</code> · <code>ConsigneeCd</code> · <code>Consignee Name</code> · <code>Status</code></li>
-        <li>ช่องที่ยังว่างหรือ B/L ซ้ำ จะแจ้งเตือนสีแดง</li>
+        <li>B/L ซ้ำ หรือข้อมูลในไฟล์ต้นฉบับว่าง จะแจ้งเตือนสีแดง</li>
       </ul></details>
       <p class="hint">ไฟล์ถูกประมวลผลในเบราว์เซอร์ของคุณเท่านั้น ไม่มีการอัปโหลดไปที่ใด</p>
     </details>
@@ -120,14 +121,15 @@
     <div class="setall">
       <div><label class="t" for="allDate">FREE TIME START</label><input type="date" id="allDate"></div>
       <div><label class="t" for="allStatus">Status</label><select id="allStatus"></select></div>
-      <button id="apply">ใส่ทุก B/L</button>
+      <button id="apply" disabled>ใส่ B/L ที่ติ๊ก</button>
     </div>
+    <div class="msg" id="msg2" style="margin:0 0 10px"></div>
     <div class="checks" id="checks"></div>
     <div class="tbl"><table>
-      <thead><tr><th>NO.</th><th>B/L No.</th><th>Freedays</th><th>FREE TIME START</th><th>ConsigneeCd</th><th>Consignee Name</th><th>Status</th><th class="ref">VSL/VOY</th><th class="ref">ETA</th><th class="ref">TERM</th></tr></thead>
+      <thead><tr><th><input type="checkbox" id="tickAll" aria-label="ติ๊กทุก B/L"></th><th>NO.</th><th>B/L No.</th><th>Freedays</th><th>FREE TIME START</th><th>ConsigneeCd</th><th>Consignee Name</th><th>Status</th><th class="ref">VSL/VOY</th><th class="ref">ETA</th><th class="ref">TERM</th></tr></thead>
       <tbody id="tbody"></tbody>
     </table></div>
-    <div class="toolbar"><button id="dl">ดาวน์โหลด free time_E-DO.xls</button></div>
+    <div class="toolbar"><button id="dl">ดาวน์โหลด free time_E-DO.xls</button><span class="hint" id="blank" style="margin:0"></span></div>
   </section>
 </main>
 <footer><a href="https://github.com/Rattanao/NSW_E-DO">github.com/Rattanao/NSW_E-DO</a> · เวอร์ชัน 2026-12-23</footer>
@@ -195,7 +197,7 @@ $("run").onclick = async () => {
     out.forEach(r => { const o = old.get(r.bl); if (o) { r.date = o.date; r.status = o.status; } });
     rows = out; show();
     $("result").classList.remove("hidden");
-    $("state").textContent = `พบ ${rows.length} B/L · เลือก FREE TIME START และ Status`;
+    $("state").textContent = `พบ ${rows.length} B/L · ติ๊ก B/L ที่ต้องการใส่วันที่ / Status`;
   } catch (e) { $("msg").textContent = e.message || String(e); $("state").textContent = ""; }
 };
 
@@ -205,7 +207,7 @@ const dText = d => { const p = d.split("-"); return d ? `${p[2]} ${MON[p[1] - 1]
 
 // ---------- table ----------
 function show() {
-  $("tbody").innerHTML = rows.map((r, i) => `<tr data-i="${i}"><td>${i + 1}</td><td>${esc(r.bl)}</td><td>${esc(r.free)}</td>`
+  $("tbody").innerHTML = rows.map((r, i) => `<tr data-i="${i}"><td><input type="checkbox"${r.on ? " checked" : ""} aria-label="เลือก ${esc(r.bl)}"></td><td>${i + 1}</td><td>${esc(r.bl)}</td><td>${esc(r.free)}</td>`
     + `<td><input type="date" value="${r.date}" aria-label="FREE TIME START ${esc(r.bl)}"><small class="dt">${dText(r.date)}</small></td><td>${esc(r.code)}</td><td class="l">${esc(r.name)}</td>`
     + `<td><select aria-label="Status ${esc(r.bl)}">${statusOptions(r.status)}</select></td>`
     + `<td class="ref">${esc(norm(r.vsl + " " + r.voy))}</td><td class="ref">${esc(r.eta)}</td><td class="ref">${esc(r.term)}</td></tr>`).join("");
@@ -213,29 +215,34 @@ function show() {
 }
 $("tbody").onchange = e => {
   const r = rows[e.target.closest("tr").dataset.i];
-  if (e.target.type === "date") { r.date = e.target.value; e.target.nextElementSibling.textContent = dText(r.date); }
+  if (e.target.type === "checkbox") r.on = e.target.checked;
+  else if (e.target.type === "date") { r.date = e.target.value; e.target.nextElementSibling.textContent = dText(r.date); }
   else r.status = e.target.value;
   check();
 };
 $("apply").onclick = () => {
   const d = $("allDate").value, s = $("allStatus").value;
-  rows.forEach(r => { if (d) r.date = d; if (s) r.status = s; });
+  if (!d && !s) { $("msg2").textContent = "เลือก FREE TIME START หรือ Status ก่อน"; return; }
+  rows.filter(r => r.on).forEach(r => { if (d) r.date = d; if (s) r.status = s; r.on = false; });   // untick, ready for the next group
   show();
 };
+$("tickAll").onchange = e => { rows.forEach(r => { r.on = e.target.checked; }); show(); };
 function problems() {
   const w = [], list = f => { const b = rows.filter(f).map(r => r.bl); return `${b.length} B/L (${b.slice(0, 5).join(", ")}${b.length > 5 ? " …" : ""})`; };
-  if (rows.some(r => !r.date)) w.push("ยังไม่เลือก FREE TIME START " + list(r => !r.date));
-  if (rows.some(r => !r.status)) w.push("ยังไม่เลือก Status " + list(r => !r.status));
   for (const [k, n] of Object.entries(NEED)) if (rows.some(r => !r[k])) w.push(`${n} ว่างในไฟล์ต้นฉบับ ` + list(r => !r[k]));
   const dup = [...new Set(rows.map(r => r.bl).filter((b, i, a) => a.indexOf(b) !== i))];
   if (dup.length) w.push("B/L ซ้ำ: " + dup.join(", "));
   return w;
 }
 function check() {
-  document.querySelectorAll("#tbody input, #tbody select").forEach(e => e.classList.toggle("empty", !e.value));
+  const on = rows.filter(r => r.on).length, blank = k => rows.filter(r => !r[k]).length;
+  $("apply").disabled = !on; $("apply").textContent = on ? `ใส่ B/L ที่ติ๊ก (${on})` : "ใส่ B/L ที่ติ๊ก";
+  $("tickAll").checked = on > 0 && on === rows.length; $("tickAll").indeterminate = on > 0 && on < rows.length;
+  $("msg2").textContent = "";
+  $("blank").textContent = `ทั้งหมด ${rows.length} B/L · เว้นว่าง: FREE TIME START ${blank("date")} · Status ${blank("status")}`;
   const w = problems(), ck = $("checks");
   ck.className = w.length ? "checks" : "checks pass";
-  ck.innerHTML = w.length ? `<h3>ตรวจสอบ</h3><ul>${w.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : `✓ ครบทุกช่อง ${rows.length} B/L`;
+  ck.innerHTML = w.length ? `<h3>ตรวจสอบ</h3><ul>${w.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "✓ ข้อมูลจากไฟล์ต้นฉบับครบ ไม่มี B/L ซ้ำ";
 }
 
 // ---------- write .xls (BIFF8) — same look as the user's free time_E-DO.xls ----------
