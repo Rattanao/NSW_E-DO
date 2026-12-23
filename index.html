@@ -103,9 +103,9 @@
       </ul></details>
       <details><summary>3. Status</summary><ul>
         <li><code>7 N</code> ในช่อง Status = <b>LCL</b> ใส่ให้อัตโนมัติ (แถวสีเหลืองอ่อน) แล้ว<b>เลือกเอง</b>ว่า AGENT หรือ CNEE</li>
-        <li><code>9 N</code> ไม่ต้องทำอะไร Status <b>เว้นว่าง</b>ในไฟล์</li>
+        <li><code>9 N</code> หรือช่องว่าง ไม่ต้องทำอะไร Status <b>เว้นว่าง</b>ในไฟล์</li>
         <li><b>ติ๊ก B/L</b> ที่ต้องการ เลือก Status แล้วกด <b>ใส่ Status B/L ที่ติ๊ก</b> (ติ๊กที่หัวตาราง = 7 N ทุก B/L) หรือเลือกทีละ B/L ในตาราง</li>
-        <li>ไฟล์ที่ไม่มี 7 N / 9 N โปรแกรมจะแจ้ง และให้เลือกเองได้ทุก B/L</li>
+        <li>ไฟล์ที่ไม่มีช่อง STATUS โปรแกรมจะแจ้ง และให้เลือกเองได้ทุก B/L</li>
         <li><code>LCL (AGENT)</code> = แรงงานเรือ · <code>LCL (CNEE)</code> = แรงงานลูกค้า</li>
       </ul></details>
       <details><summary>4. ไฟล์ที่ได้</summary><ul>
@@ -172,7 +172,7 @@ $("clear").onclick = () => {
 // the Status column of the input holds 7 N (= LCL) / 9 N (left alone): heading "Status" first, else the column with most such values
 const CODE = /^([79])\s*N$/i;
 function codeColumn(head, data) {
-  let best = -1, most = 0;
+  let best = head.indexOf("STATUS"), most = 0;   // a Status column with no 7 N at all still counts
   head.forEach((h, c) => {
     const n = data.filter(r => CODE.test(norm(r[c]))).length;
     if (n) { const score = n + (h.includes("STATUS") ? 1e6 : 0); if (score > most) { most = score; best = c; } }
@@ -192,7 +192,7 @@ function readSheet(buf, fname) {
       const get = (r, n) => { const c = col(n); return c < 0 ? "" : norm(r[c]); };
       const data = aoa.slice(h + 1).filter(r => get(r, NEED.bl)), cc = codeColumn(head, data);
       return data.map(r => {
-        const code = cc < 0 ? "" : (norm(r[cc]).match(CODE) || [, "?"])[1];   // "7", "9", "?" = something else, "" = no column
+        const code = cc < 0 ? "" : (norm(r[cc]).match(CODE) || [, norm(r[cc]) ? "?" : "9"])[1];   // "7", "9" (also an empty cell), "?" = something else, "" = no column
         const o = { date: "", code79: code, lcl: code === "7", can: code === "7" || code === "" };
         o.status = base(o);
         for (const [k, n] of Object.entries(NEED)) o[k] = get(r, n);
@@ -212,7 +212,7 @@ $("run").onclick = async () => {
     out.forEach(r => { const o = old.get(r.bl); r.date = $("allDate").value; if (o && o.code79 === r.code79) r.status = o.status; });
     rows = out; show();
     $("result").classList.remove("hidden");
-    $("state").textContent = `พบ ${rows.length} B/L · 7 N = ${rows.filter(r => r.lcl).length} · 9 N = ${rows.filter(r => r.code79 === "9").length}`;
+    $("state").textContent = `พบ ${rows.length} B/L · 7 N = ${rows.filter(r => r.lcl).length} · 9 N / ว่าง = ${rows.filter(r => r.code79 === "9").length}`;
   } catch (e) { $("msg").textContent = e.message || String(e); $("state").textContent = ""; }
 };
 
@@ -243,7 +243,7 @@ function problems() {
   if (rows.some(r => !r.date)) w.push("ยังไม่เลือก FREE TIME START " + list(r => !r.date));
   if (rows.some(r => r.status === "LCL")) w.push("7 N ยังไม่เลือก AGENT / CNEE " + list(r => r.status === "LCL"));
   if (rows.some(r => r.code79 === "?")) w.push("ช่อง Status ไม่ใช่ 7 N หรือ 9 N (เว้นว่างให้) " + list(r => r.code79 === "?"));
-  if (rows.some(r => r.code79 === "")) w.push("ไม่พบช่อง Status ที่มี 7 N / 9 N ในไฟล์ เลือก LCL เองได้ " + list(r => r.code79 === ""));
+  if (rows.some(r => r.code79 === "")) w.push("ไม่พบช่อง STATUS ในไฟล์ เลือก LCL เองได้ " + list(r => r.code79 === ""));
   for (const [k, n] of Object.entries(NEED)) if (rows.some(r => !r[k])) w.push(`${n} ว่างในไฟล์ต้นฉบับ ` + list(r => !r[k]));
   const dup = [...new Set(rows.map(r => r.bl).filter((b, i, a) => a.indexOf(b) !== i))];
   if (dup.length) w.push("B/L ซ้ำ: " + dup.join(", "));
