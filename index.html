@@ -70,6 +70,8 @@
   .setall { display: flex; gap: 14px; flex-wrap: wrap; align-items: end; margin-bottom: 14px; padding: 12px 14px; background: var(--navy-soft); border-radius: 8px; }
   input[type=date], select { font: inherit; padding: 6px 8px; border: 1px solid #9aa8c3; border-radius: 6px; background: #fff; color: var(--text); }
   input[type=checkbox] { width: 17px; height: 17px; cursor: pointer; vertical-align: middle; }
+  #dl { margin-left: auto; background: var(--green); }
+  @media (max-width: 780px) { #dl { margin-left: 0; } }
   tr.lcl td { background: #fff8dc; }
   /* the whole table fits the page: long names wrap, Status is never cut off */
   .tbl th, .tbl td { padding-left: 6px; padding-right: 6px; }
@@ -139,14 +141,15 @@
       <div><label class="t" for="allDate">FREE TIME START <small>ลงทุก B/L</small></label><input type="date" id="allDate"></div>
       <div><label class="t" for="allStatus">Status (7 N) <small>เฉพาะ B/L ที่ติ๊ก</small></label><select id="allStatus"></select></div>
       <button id="apply" disabled>ใส่ Status B/L ที่ติ๊ก</button>
+      <button id="dl">⬇ ดาวน์โหลด FREE TIME E-DO.xls</button>
     </div>
     <div class="msg" id="msg2" style="margin:0 0 10px"></div>
     <div class="checks" id="checks"></div>
+    <div class="hint" id="blank" style="margin:0 0 8px"></div>
     <div class="tbl"><table>
       <thead><tr><th><input type="checkbox" id="tickAll" aria-label="ติ๊กทุก B/L"></th><th>NO.</th><th>B/L No.</th><th>Freedays</th><th>FREE TIME START</th><th>ConsigneeCd</th><th>Consignee Name</th><th>Status</th></tr></thead>
       <tbody id="tbody"></tbody>
     </table></div>
-    <div class="toolbar"><button id="dl">ดาวน์โหลด FREE TIME E-DO.xls</button><span class="hint" id="blank" style="margin:0"></span></div>
   </section>
 </main>
 <footer><a href="https://github.com/Rattanao/NSW_E-DO">github.com/Rattanao/NSW_E-DO</a> · เวอร์ชัน 2026-12-23</footer>
