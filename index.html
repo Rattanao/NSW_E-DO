@@ -71,7 +71,6 @@
   input[type=date], select { font: inherit; padding: 6px 8px; border: 1px solid #9aa8c3; border-radius: 6px; background: #fff; color: var(--text); }
   input[type=checkbox] { width: 17px; height: 17px; cursor: pointer; vertical-align: middle; }
   td.ref, th.ref { color: var(--muted); background: #f0f1f4; }
-  td .dt { display: block; color: var(--navy); font-weight: 600; }
 </style>
 </head>
 <body>
@@ -99,7 +98,7 @@
       </ul></details>
       <details><summary>2. FREE TIME START</summary><ul>
         <li><b>เลือกวันที่เอง</b> โปรแกรมไม่ใส่วันที่ให้</li>
-        <li>เลือกวันที่ช่องบน = ลง<b>ทุก B/L</b> ทันที · แก้เฉพาะบาง B/L ได้ในตาราง</li>
+        <li>เลือกวันที่ช่องบน = ลง<b>ทุก B/L</b> ในไฟล์ (วันเดียวกันทั้งไฟล์)</li>
         <li>ในไฟล์ออกเป็นรูปแบบ <code>ปปปป-ดด-วว</code> (ค.ศ.)</li>
         <li>ช่อง VSL/VOY และ ETA สีเทาในตารางมีไว้ดูประกอบ ไม่ลงในไฟล์</li>
       </ul></details>
@@ -196,21 +195,17 @@ $("run").onclick = async () => {
     for (const f of files) out.push(...readSheet(new Uint8Array(await f.arrayBuffer()), f.name));
     if (!out.length) throw new Error("ไม่พบ B/L ในไฟล์");
     const old = new Map(rows.map(r => [r.bl, r]));   // Process again keeps what was already chosen
-    out.forEach(r => { const o = old.get(r.bl); r.date = (o && o.date) || $("allDate").value; if (o) r.status = o.status; });
+    out.forEach(r => { const o = old.get(r.bl); r.date = $("allDate").value; if (o) r.status = o.status; });
     rows = out; show();
     $("result").classList.remove("hidden");
     $("state").textContent = `พบ ${rows.length} B/L · เลือกวันที่ แล้วติ๊ก B/L ที่ต้องการใส่ Status`;
   } catch (e) { $("msg").textContent = e.message || String(e); $("state").textContent = ""; }
 };
 
-// date pickers follow the PC locale (12/01 or 01/12), so the date is also spelled out
-const MON = "JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC".split(" ");
-const dText = d => { const p = d.split("-"); return d ? `${p[2]} ${MON[p[1] - 1]} ${p[0]}` : ""; };
-
 // ---------- table ----------
 function show() {
   $("tbody").innerHTML = rows.map((r, i) => `<tr data-i="${i}"><td><input type="checkbox"${r.on ? " checked" : ""} aria-label="เลือก ${esc(r.bl)}"></td><td>${i + 1}</td><td>${esc(r.bl)}</td><td>${esc(r.free)}</td>`
-    + `<td><input type="date" value="${r.date}" aria-label="FREE TIME START ${esc(r.bl)}"><small class="dt">${dText(r.date)}</small></td><td>${esc(r.code)}</td><td class="l">${esc(r.name)}</td>`
+    + `<td>${r.date}</td><td>${esc(r.code)}</td><td class="l">${esc(r.name)}</td>`
     + `<td><select aria-label="Status ${esc(r.bl)}">${statusOptions(r.status)}</select></td>`
     + `<td class="ref">${esc(norm(r.vsl + " " + r.voy))}</td><td class="ref">${esc(r.eta)}</td><td class="ref">${esc(r.term)}</td></tr>`).join("");
   check();
@@ -218,7 +213,6 @@ function show() {
 $("tbody").onchange = e => {
   const r = rows[e.target.closest("tr").dataset.i];
   if (e.target.type === "checkbox") r.on = e.target.checked;
-  else if (e.target.type === "date") { r.date = e.target.value; e.target.nextElementSibling.textContent = dText(r.date); }
   else r.status = e.target.value;
   check();
 };
@@ -228,8 +222,8 @@ $("apply").onclick = () => {
   rows.filter(r => r.on).forEach(r => { r.status = s; r.on = false; });   // untick, ready for the next group
   show();
 };
-// the date goes to every B/L as soon as it is picked; Status only to the ticked ones (user, 2026-12-23)
-$("allDate").onchange = e => { if (e.target.value) { rows.forEach(r => { r.date = e.target.value; }); show(); } };
+// one date for every B/L, picked only in the box above the table; Status only to the ticked ones (user, 2026-12-23)
+$("allDate").onchange = e => { rows.forEach(r => { r.date = e.target.value; }); show(); };
 $("tickAll").onchange = e => { rows.forEach(r => { r.on = e.target.checked; }); show(); };
 function problems() {
   const w = [], list = f => { const b = rows.filter(f).map(r => r.bl); return `${b.length} B/L (${b.slice(0, 5).join(", ")}${b.length > 5 ? " …" : ""})`; };
