@@ -71,6 +71,21 @@
   input[type=date], select { font: inherit; padding: 6px 8px; border: 1px solid #9aa8c3; border-radius: 6px; background: #fff; color: var(--text); }
   input[type=checkbox] { width: 17px; height: 17px; cursor: pointer; vertical-align: middle; }
   tr.lcl td { background: #fff8dc; }
+  /* the whole table fits the page: long names wrap, Status is never cut off */
+  .tbl th, .tbl td { padding-left: 6px; padding-right: 6px; }
+  .tbl td.l { white-space: normal; min-width: 130px; }
+  .tbl select { padding: 5px 4px; max-width: 128px; }
+  @media (max-width: 900px) { .tbl table { font-size: 12.5px; } .tbl th { white-space: normal; } .tbl th, .tbl td { padding-left: 4px; padding-right: 4px; } }
+  /* phone: one card per B/L */
+  @media (max-width: 780px) {
+    .tbl thead tr { display: block; text-align: left; } .tbl thead th { display: none; } .tbl thead th:first-child { display: block; text-align: left; padding: 8px 10px; }
+    .tbl thead th:first-child::after { content: " 7 N ทุก B/L"; }
+    .tbl tbody tr { display: grid; grid-template-columns: 28px 28px minmax(0, 1fr); align-items: center; padding: 6px 4px; border-top: 1px solid var(--line); }
+    .tbl tbody td { border: 0; padding: 3px 4px; background: none !important; text-align: left; }
+    .tbl tbody tr.lcl { background: #fff8dc; }
+    .tbl tbody td:nth-child(3) { font-weight: 700; }
+    .tbl tbody td:nth-child(n+4) { grid-column: 3; min-width: 0; }
+  }
 </style>
 </head>
 <body>
