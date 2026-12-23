@@ -99,18 +99,19 @@
       </ul></details>
       <details><summary>2. FREE TIME START</summary><ul>
         <li><b>เลือกวันที่เอง</b> โปรแกรมไม่ใส่วันที่ให้</li>
-        <li><b>ติ๊ก B/L</b> ที่ต้องการ เลือกวันที่ช่องบน แล้วกด <b>ใส่ B/L ที่ติ๊ก</b> (ติ๊กที่หัวตาราง = ทุก B/L) หรือเลือกทีละ B/L ในตาราง</li>
-        <li>B/L ที่ไม่ได้เลือก = <b>เว้นว่าง</b>ในไฟล์</li>
+        <li>เลือกวันที่ช่องบน = ลง<b>ทุก B/L</b> ทันที · แก้เฉพาะบาง B/L ได้ในตาราง</li>
         <li>ในไฟล์ออกเป็นรูปแบบ <code>ปปปป-ดด-วว</code> (ค.ศ.)</li>
         <li>ช่อง VSL/VOY และ ETA สีเทาในตารางมีไว้ดูประกอบ ไม่ลงในไฟล์</li>
       </ul></details>
       <details><summary>3. Status</summary><ul>
-        <li>ไฟล์ต้นฉบับไม่มีช่อง Status (มีแต่ TERM) จึงต้อง<b>เลือกเอง</b>ตาม D/O เฉพาะ B/L ที่ต้องการ · ไม่เลือก = <b>เว้นว่าง</b></li>
+        <li>ไฟล์ต้นฉบับไม่มีช่อง Status (มีแต่ TERM) จึงต้อง<b>เลือกเอง</b>ตาม D/O</li>
+        <li><b>ติ๊ก B/L</b> ที่ต้องการ เลือก Status แล้วกด <b>ใส่ Status B/L ที่ติ๊ก</b> (ติ๊กที่หัวตาราง = ทุก B/L) หรือเลือกทีละ B/L ในตาราง</li>
+        <li>B/L ที่ไม่ได้เลือก Status = <b>เว้นว่าง</b>ในไฟล์</li>
         <li><code>LCL (AGENT)</code> = แรงงานเรือ · <code>LCL (CNEE)</code> = แรงงานลูกค้า</li>
       </ul></details>
       <details><summary>4. ไฟล์ที่ได้</summary><ul>
         <li><b>free time_E-DO.xls</b> — <code>B/L No.</code> · <code>Freedays</code> · <code>FREE TIME START</code> · <code>ConsigneeCd</code> · <code>Consignee Name</code> · <code>Status</code></li>
-        <li>B/L ซ้ำ หรือข้อมูลในไฟล์ต้นฉบับว่าง จะแจ้งเตือนสีแดง</li>
+        <li>ยังไม่เลือกวันที่ B/L ซ้ำ หรือข้อมูลในไฟล์ต้นฉบับว่าง จะแจ้งเตือนสีแดง</li>
       </ul></details>
       <p class="hint">ไฟล์ถูกประมวลผลในเบราว์เซอร์ของคุณเท่านั้น ไม่มีการอัปโหลดไปที่ใด</p>
     </details>
@@ -119,9 +120,9 @@
 
   <section class="card hidden" id="result">
     <div class="setall">
-      <div><label class="t" for="allDate">FREE TIME START</label><input type="date" id="allDate"></div>
-      <div><label class="t" for="allStatus">Status</label><select id="allStatus"></select></div>
-      <button id="apply" disabled>ใส่ B/L ที่ติ๊ก</button>
+      <div><label class="t" for="allDate">FREE TIME START <small>ลงทุก B/L</small></label><input type="date" id="allDate"></div>
+      <div><label class="t" for="allStatus">Status <small>เฉพาะ B/L ที่ติ๊ก</small></label><select id="allStatus"></select></div>
+      <button id="apply" disabled>ใส่ Status B/L ที่ติ๊ก</button>
     </div>
     <div class="msg" id="msg2" style="margin:0 0 10px"></div>
     <div class="checks" id="checks"></div>
@@ -194,10 +195,10 @@ $("run").onclick = async () => {
     for (const f of files) out.push(...readSheet(new Uint8Array(await f.arrayBuffer()), f.name));
     if (!out.length) throw new Error("ไม่พบ B/L ในไฟล์");
     const old = new Map(rows.map(r => [r.bl, r]));   // Process again keeps what was already chosen
-    out.forEach(r => { const o = old.get(r.bl); if (o) { r.date = o.date; r.status = o.status; } });
+    out.forEach(r => { const o = old.get(r.bl); r.date = (o && o.date) || $("allDate").value; if (o) r.status = o.status; });
     rows = out; show();
     $("result").classList.remove("hidden");
-    $("state").textContent = `พบ ${rows.length} B/L · ติ๊ก B/L ที่ต้องการใส่วันที่ / Status`;
+    $("state").textContent = `พบ ${rows.length} B/L · เลือกวันที่ แล้วติ๊ก B/L ที่ต้องการใส่ Status`;
   } catch (e) { $("msg").textContent = e.message || String(e); $("state").textContent = ""; }
 };
 
@@ -221,14 +222,17 @@ $("tbody").onchange = e => {
   check();
 };
 $("apply").onclick = () => {
-  const d = $("allDate").value, s = $("allStatus").value;
-  if (!d && !s) { $("msg2").textContent = "เลือก FREE TIME START หรือ Status ก่อน"; return; }
-  rows.filter(r => r.on).forEach(r => { if (d) r.date = d; if (s) r.status = s; r.on = false; });   // untick, ready for the next group
+  const s = $("allStatus").value;
+  if (!s) { $("msg2").textContent = "เลือก Status ก่อน"; return; }
+  rows.filter(r => r.on).forEach(r => { r.status = s; r.on = false; });   // untick, ready for the next group
   show();
 };
+// the date goes to every B/L as soon as it is picked; Status only to the ticked ones (user, 2026-12-23)
+$("allDate").onchange = e => { if (e.target.value) { rows.forEach(r => { r.date = e.target.value; }); show(); } };
 $("tickAll").onchange = e => { rows.forEach(r => { r.on = e.target.checked; }); show(); };
 function problems() {
   const w = [], list = f => { const b = rows.filter(f).map(r => r.bl); return `${b.length} B/L (${b.slice(0, 5).join(", ")}${b.length > 5 ? " …" : ""})`; };
+  if (rows.some(r => !r.date)) w.push("ยังไม่เลือก FREE TIME START " + list(r => !r.date));
   for (const [k, n] of Object.entries(NEED)) if (rows.some(r => !r[k])) w.push(`${n} ว่างในไฟล์ต้นฉบับ ` + list(r => !r[k]));
   const dup = [...new Set(rows.map(r => r.bl).filter((b, i, a) => a.indexOf(b) !== i))];
   if (dup.length) w.push("B/L ซ้ำ: " + dup.join(", "));
@@ -236,13 +240,13 @@ function problems() {
 }
 function check() {
   const on = rows.filter(r => r.on).length, blank = k => rows.filter(r => !r[k]).length;
-  $("apply").disabled = !on; $("apply").textContent = on ? `ใส่ B/L ที่ติ๊ก (${on})` : "ใส่ B/L ที่ติ๊ก";
+  $("apply").disabled = !on; $("apply").textContent = on ? `ใส่ Status B/L ที่ติ๊ก (${on})` : "ใส่ Status B/L ที่ติ๊ก";
   $("tickAll").checked = on > 0 && on === rows.length; $("tickAll").indeterminate = on > 0 && on < rows.length;
   $("msg2").textContent = "";
-  $("blank").textContent = `ทั้งหมด ${rows.length} B/L · เว้นว่าง: FREE TIME START ${blank("date")} · Status ${blank("status")}`;
+  $("blank").textContent = `ทั้งหมด ${rows.length} B/L · ใส่ Status ${rows.length - blank("status")} · เว้นว่าง ${blank("status")}`;
   const w = problems(), ck = $("checks");
   ck.className = w.length ? "checks" : "checks pass";
-  ck.innerHTML = w.length ? `<h3>ตรวจสอบ</h3><ul>${w.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "✓ ข้อมูลจากไฟล์ต้นฉบับครบ ไม่มี B/L ซ้ำ";
+  ck.innerHTML = w.length ? `<h3>ตรวจสอบ</h3><ul>${w.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "✓ FREE TIME START ครบทุก B/L · ไม่มี B/L ซ้ำ";
 }
 
 // ---------- write .xls (BIFF8) — same look as the user's free time_E-DO.xls ----------
