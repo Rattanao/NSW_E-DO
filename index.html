@@ -111,6 +111,7 @@
       </ul></details>
       <details><summary>4. ไฟล์ที่ได้</summary><ul>
         <li><b>free time_E-DO.xls</b> — <code>B/L No.</code> · <code>Freedays</code> · <code>FREE TIME START</code> · <code>ConsigneeCd</code> · <code>Consignee Name</code> · <code>Status</code></li>
+        <li>หัวตารางสีเหลือง · Consignee Name ชิดซ้าย · พิมพ์ลง A4 พอดีความกว้าง</li>
         <li>ยังไม่เลือกวันที่ B/L ซ้ำ หรือข้อมูลในไฟล์ต้นฉบับว่าง จะแจ้งเตือนสีแดง</li>
       </ul></details>
       <p class="hint">ไฟล์ถูกประมวลผลในเบราว์เซอร์ของคุณเท่านั้น ไม่มีการอัปโหลดไปที่ใด</p>
@@ -249,7 +250,7 @@ function check() {
   ck.innerHTML = w.length ? `<h3>ตรวจสอบ</h3><ul>${w.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "✓ FREE TIME START ครบทุก B/L · ไม่มี B/L ซ้ำ";
 }
 
-// ---------- write .xls (BIFF8) — same look as the user's free time_E-DO.xls ----------
+// ---------- write .xls (BIFF8) — same look as the user's free time_E-DO.xls + picture of 2026-12-23 (yellow heading, wide left Consignee Name) ----------
 // The free SheetJS build cannot write fonts/borders to .xls, so the records are written here.
 function buildXls(aoa) {
   const u16 = (...v) => v.flatMap(x => [x & 255, (x >> 8) & 255]);
@@ -268,6 +269,10 @@ function buildXls(aoa) {
   for (let i = 0; i < 14; i++) g1.push(...rec(0xE0, hex("00000000f5ff200000f40000000000000000c020")));
   g1.push(...rec(0xE0, hex("000000000100200000000000000000000000c020")));       // 15 default cell
   g1.push(...rec(0xE0, hex("050031000100120040fc11113e1f3e1f00060920")));                        // 16 text, centred, thin border, white
+  g1.push(...rec(0xE0, hex("050031000100110040fc11113e1f3e1f00060920")));                        // 17 same, left (Consignee Name)
+  g1.push(...rec(0xE0, hex("050031000100120040fc11113e1f3e1f00060d20")));                        // 18 heading: yellow, centred
+  g1.push(...rec(0xE0, hex("050031000100110040fc11113e1f3e1f00060d20")));                        // 19 heading: yellow, left
+  const NAME = 4, xf = (r, c) => (r ? 16 : 18) + (c === NAME ? 1 : 0);
   g1.push(...rec(0x293, [...u16(0x8000), 0, 255]));
   const pal = hex("000000ffffffff000000ff000000ffffff00ff00ff00ffff800000008000000080808000800080008080c0c0c0808080"
     + "9999ff993366ffffccccffff660066ff80800066ccccccff000080ff00ffffff0000ffff8000808000000080800000ff"
@@ -289,8 +294,10 @@ function buildXls(aoa) {
   const bsLen = 4 + 8 + 10, sheetPos = g1.length + bsLen + sst.length + 4;
   const globals = [...g1, ...rec(0x85, [...u32(sheetPos), 0, 0, 5, 1, ...uni("Sheet")]), ...sst, ...rec(0x0A, [])];
   // sheet
-  const cols = [0x1119, 0x0C66, 0x0DB3, 0x0A00, 0x0DB3, 0x0B33], n = aoa.length, nc = cols.length;
-  const chunks = [globals, bof(0x10), rec(0x225, u16(0, 0x114)), rec(0x55, u16(8)),
+  const cols = [0x1119, 0x0C66, 0x0DB3, 0x0A00, 0x22E0, 0x0B33], n = aoa.length, nc = cols.length;
+  const chunks = [globals, bof(0x10), rec(0x81, u16(0x05C1)), rec(0x225, u16(0, 0x114)),
+    rec(0xA1, [...u16(9, 100, 1, 1, 0, 2, 600, 600), ...hex("333333333333d33f333333333333d33f"), ...u16(1)]),   // print: A4, all columns on one page width
+    rec(0x55, u16(8)),
     ...cols.map((w, i) => rec(0x7D, u16(i, i, w, 15, 2, 0))), rec(0x200, [...u32(0, n), ...u16(0, nc, 0)])];
   // rows in blocks of 32: ROW records, then their cells
   for (let b = 0; b < n; b += 32) {
@@ -298,7 +305,7 @@ function buildXls(aoa) {
     for (let r = b; r < end; r++) chunks.push(rec(0x208, [...u16(r, 0, nc, r ? 0x14A : 0xFF, 0, 0), ...u32(0x0F0140)]));
     for (let r = b; r < end; r++) for (let c = 0; c < nc; c++) {
       const s = aoa[r][c];
-      chunks.push(s === "" ? rec(0x201, u16(r, c, 16)) : rec(0xFD, [...u16(r, c, 16), ...u32(idx.get(s))]));
+      chunks.push(s === "" ? rec(0x201, u16(r, c, xf(r, c))) : rec(0xFD, [...u16(r, c, xf(r, c)), ...u32(idx.get(s))]));
     }
   }
   chunks.push(rec(0x23E, hex("b60600000000400000000000000000000000")), rec(0x0A, []));
